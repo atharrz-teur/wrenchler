@@ -17,6 +17,7 @@ import {
 import { useEffect, useState } from 'react';
 import type { ContainerDetail, ContainerUpdateInfo } from '../../../shared/types';
 import { api, formatBps, formatBytes } from '../api/client';
+import { useGlassDialog } from './GlassDialog';
 
 interface ContainerInspectorProps {
   containerId: string | null;
@@ -37,6 +38,7 @@ export function ContainerInspector({
   onOpenTerminal,
   onUpdatedContainer,
 }: ContainerInspectorProps) {
+  const dialog = useGlassDialog();
   const [detail, setDetail] = useState<ContainerDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -100,9 +102,13 @@ export function ContainerInspector({
 
   const handleUpdateContainer = async () => {
     if (!detail || !updateInfo?.isOpenSource) return;
-    const ok = window.confirm(
-      `Pull latest "${detail.image}" and recreate "${detail.name}" in place? Automatic rollback triggers if startup fails.`
-    );
+    const ok = await dialog.confirm({
+      title: 'Update & Recreate Container',
+      message: `Pull latest "${detail.image}" and recreate "${detail.name}" in place? Automatic rollback triggers if startup fails.`,
+      confirmLabel: 'Pull & Recreate',
+      cancelLabel: 'Cancel',
+      tone: 'warning',
+    });
     if (!ok) return;
     setUpdatingImage(true);
     setUpdateMsg(null);

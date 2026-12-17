@@ -43,9 +43,16 @@ type SelectedEntity =
 
 interface EdgePulse {
   mesh: THREE.Mesh;
-  curve: THREE.QuadraticBezierCurve3;
+  curve: THREE.Curve<THREE.Vector3>;
   progress: number;
   edge: NetworkMapEdge;
+}
+
+interface LineOpacityRef {
+  idA: string;
+  idB: string;
+  mat: THREE.LineBasicMaterial;
+  baseOpacity: number;
 }
 
 interface NodeRef {
@@ -190,8 +197,8 @@ export function Network3DView({
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 260);
     const aspect = width / Math.max(1, height);
-    const camDist = aspect < 1 ? 48 : 42;
-    camera.position.set(0, camDist * 0.68, camDist * 0.94);
+    const camDist = aspect < 1 ? 54 : 47;
+    camera.position.set(0, camDist * 0.68, camDist * 0.96);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(width, height);
@@ -249,10 +256,10 @@ export function Network3DView({
     nets.forEach((net, i) => {
       let pos: THREE.Vector3;
       if (singlePrimary || (activeNets.length === 1 && net.id === activeNets[0].id)) {
-        pos = new THREE.Vector3(0, 6.2, 0);
+        pos = new THREE.Vector3(0, 8.4, 0);
       } else {
         const angle = (i / netCount) * Math.PI * 2 + 0.4;
-        pos = new THREE.Vector3(Math.cos(angle) * 10.5, 6.0 + (i % 2) * 1.1, Math.sin(angle) * 10.5);
+        pos = new THREE.Vector3(Math.cos(angle) * 11.5, 8.2 + (i % 2) * 1.2, Math.sin(angle) * 11.5);
       }
       netPosMap.set(net.id, pos);
 
@@ -314,74 +321,132 @@ export function Network3DView({
       groups.set(key, list);
     }
 
-    const multiStacks: Array<{ stackName: string; members: ContainerSummary[] }> = [];
+    // Group and order bound Compose stack islands by cross-stack peer affinity
+    const stackOf = new Map<string, string>();
+    const rawStacks = new Map<string, ContainerSummary[]>();
     const singles: ContainerSummary[] = [];
     for (const [, members] of groups.entries()) {
       if (members.length > 1 && members[0].stack) {
-        multiStacks.push({ stackName: members[0].stack, members });
+        const sName = members[0].stack;
+        rawStacks.set(sName, members);
+        for (const m of members) stackOf.set(m.id, sName);
       } else {
         singles.push(...members);
       }
     }
 
-    // Place bound stack islands cleanly spaced around a wide middle ring
-    const stackRingR = multiStacks.length <= 1 ? 0 : 10.5 + Math.min(4, multiStacks.length * 1.1);
-    const stackAnchors: Array<{ members: ContainerSummary[]; stackName: string }> = [];
+    const peerLinks = filteredGraph.peerLinks ?? [];
+    const stackAffinity = new Map<string, number>();
+    for (const p of peerLinks) {
+      const sa = stackOf.get(p.sourceId);
+      const sb = stackOf.get(p.targetId);
+      if (sa && sb && sa !== sb) {
+        const key = sa < sb ? `${sa}|${sb}` : `${sb}|${sa}`;
+        stackAffinity.set(key, (stackAffinity.get(key) ?? 0) + 1);
+      }
+    }
+    const pairAffinity = (a: string, b: string) =>
+      stackAffinity.get(a < b ? `${a}|${b}` : `${b}|${a}`) ?? 0;
+
+    const remainingStacks = new Set(rawStacks.keys());
+    const orderedStackNames: string[] = [];
+    while (remainingStacks.size > 0) {
+      let pick: string | null = null;
+      if (orderedStackNames.length > 0) {
+        const prev = orderedStackNames[orderedStackNames.length - 1];
+        let best = 0;
+        for (const cand of remainingStacks) {
+          const score = pairAffinity(prev, cand);
+          if (score > best) {
+            best = score;
+            pick = cand;
+          }
+        }
+      }
+      if (!pick) pick = [...remainingStacks][0];
+      orderedStackNames.push(pick);
+      remainingStacks.delete(pick);
+    }
+
+    const multiStacks = orderedStackNames.map((stackName) => ({
+      stackName,
+      members: rawStacks.get(stackName) ?? [],
+    }));
+
+    // Place bound stack islands cleanly spaced around a wide middle ring (Tier 2)
+    const stackRingR = multiStacks.length <= 1 ? 0 : 10.6 + Math.min(4.2, multiStacks.length * 1.15);
+    const stackAnchors: Array<{ members: ContainerSummary[]; stackName: string; angle: number }> = [];
+    const stackAngleByName = new Map<string, number>();
 
     multiStacks.forEach(({ stackName, members }, sIdx) => {
-      const sAngle = (sIdx / Math.max(1, multiStacks.length)) * Math.PI * 2 + 0.95;
+      const sAngle = (sIdx / Math.max(1, multiStacks.length)) * Math.PI * 2 + 0.7;
+      stackAngleByName.set(stackName, sAngle);
       const anchor = new THREE.Vector3(
         Math.cos(sAngle) * stackRingR,
-        0.9,
+        0.5,
         Math.sin(sAngle) * stackRingR
       );
-      stackAnchors.push({ members, stackName });
+      stackAnchors.push({ members, stackName, angle: sAngle });
 
       members.forEach((c, mIdx) => {
-        const subAngle = (mIdx / members.length) * Math.PI * 2 + sAngle;
-        const subR = 2.8 + Math.min(1.5, members.length * 0.25);
+        const subAngle = (mIdx / members.length) * Math.PI * 2 + sAngle + 0.35;
+        const subR = 3.0 + Math.min(1.6, members.length * 0.25);
         containerPositions.set(
           c.id,
           new THREE.Vector3(
             anchor.x + Math.cos(subAngle) * subR,
-            anchor.y + (mIdx === 0 ? 0.5 : -0.2),
+            anchor.y + (mIdx === 0 ? 0.35 : -0.15),
             anchor.z + Math.sin(subAngle) * subR
           )
         );
       });
     });
 
-    // Place standalone containers in a wide, evenly spaced outer ring on the lower tier
-    const outerR = Math.max(11.5, 9.5 + singles.length * 0.45);
+    // Place standalone containers in an outer ring (Tier 3) sorted so stack-linked singles stay near their partner sector
+    singles.sort((a, b) => {
+      const targetAngle = (c: ContainerSummary) => {
+        for (const p of peerLinks) {
+          const otherId = p.sourceId === c.id ? p.targetId : p.targetId === c.id ? p.sourceId : null;
+          if (!otherId) continue;
+          const st = stackOf.get(otherId);
+          if (st && stackAngleByName.has(st)) return stackAngleByName.get(st)!;
+        }
+        return 999;
+      };
+      return targetAngle(a) - targetAngle(b) || a.name.localeCompare(b.name);
+    });
+
+    const outerR = Math.max(15.5, 13.5 + singles.length * 0.45);
     singles.forEach((c, idx) => {
       const angle = (idx / Math.max(1, singles.length)) * Math.PI * 2 + 0.25;
-      const stagger = idx % 2 === 0 ? 0 : 2.6;
+      const stagger = idx % 2 === 0 ? 0 : 2.8;
       containerPositions.set(
         c.id,
         new THREE.Vector3(
           Math.cos(angle) * (outerR + stagger),
-          -3.4 + (idx % 2 === 0 ? 0.4 : -0.4),
+          -4.6 + (idx % 2 === 0 ? 0.35 : -0.35),
           Math.sin(angle) * (outerR + stagger)
         )
       );
     });
 
-    // Clean separation pass preventing label collisions
+    // Clean horizontal-biased separation pass preventing label & island overlaps without scrambling tiers
     const containerById = new Map(filteredGraph.containers.map((c) => [c.id, c]));
     const containerIds = filteredGraph.containers.map((c) => c.id);
-    for (let iter = 0; iter < 28; iter++) {
+    for (let iter = 0; iter < 30; iter++) {
       for (let i = 0; i < containerIds.length; i++) {
         for (let j = i + 1; j < containerIds.length; j++) {
           const cA = containerById.get(containerIds[i])!;
           const cB = containerById.get(containerIds[j])!;
           const sameStack = Boolean(cA.stack && cA.stack === cB.stack);
-          const minSep = sameStack ? 3.3 : 4.8;
+          const minSep = sameStack ? 3.6 : 5.2;
           const pA = containerPositions.get(cA.id)!;
           const pB = containerPositions.get(cB.id)!;
           const delta = new THREE.Vector3().subVectors(pA, pB);
           const dist = delta.length();
           if (dist < minSep && dist > 0.001) {
             const push = delta.normalize().multiplyScalar((minSep - dist) * 0.25);
+            push.y *= 0.25;
             pA.add(push);
             pB.sub(push);
           }
@@ -490,7 +555,8 @@ export function Network3DView({
       });
     });
 
-    // Network Edges (soft translucent drops from top network hub)
+    // Network Edges (high-arch umbrella curves dropping from above so mid-tier islands remain unobstructed)
+    const lineRefs: LineOpacityRef[] = [];
     const pulses: EdgePulse[] = [];
     const pulseGeo = new THREE.SphereGeometry(0.13, 12, 12);
     disposables.push(pulseGeo);
@@ -500,24 +566,34 @@ export function Network3DView({
       const end = containerPositions.get(edge.target);
       if (!start || !end) return;
 
-      const mid = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
-      mid.y += 1.4;
-      const curve = new THREE.QuadraticBezierCurve3(start.clone(), mid, end.clone());
-      const lineGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(28));
+      const radial = new THREE.Vector3(end.x - start.x, 0, end.z - start.z);
+      const xzDist = radial.length();
+      if (xzDist > 0.001) radial.divideScalar(xzDist);
+      else radial.set(1, 0, 0);
+
+      const cp1 = start
+        .clone()
+        .addScaledVector(radial, Math.max(2.2, xzDist * 0.42))
+        .add(new THREE.Vector3(0, 1.4, 0));
+      const cp2 = end.clone().add(new THREE.Vector3(0, Math.max(3.6, (start.y - end.y) * 0.48), 0));
+      const curve = new THREE.CubicBezierCurve3(start.clone(), cp1, cp2, end.clone());
+      const lineGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(32));
       const hex = netColorMap.get(edge.networkId) ?? '#9de7e2';
+      const baseOpacity = edge.active ? (theme === 'dark' ? 0.28 : 0.36) : 0.12;
       const lineMat = new THREE.LineBasicMaterial({
         color: new THREE.Color(hex),
         transparent: true,
-        opacity: edge.active ? (theme === 'dark' ? 0.34 : 0.42) : 0.14,
+        opacity: baseOpacity,
       });
       scene.add(new THREE.Line(lineGeo, lineMat));
       disposables.push(lineGeo, lineMat);
+      lineRefs.push({ idA: edge.networkId, idB: edge.target, mat: lineMat, baseOpacity });
 
       if (edge.active) {
         const pulseMat = new THREE.MeshBasicMaterial({
           color: new THREE.Color(hex),
           transparent: true,
-          opacity: 0.9,
+          opacity: 0.85,
         });
         const pulseMesh = new THREE.Mesh(pulseGeo, pulseMat);
         scene.add(pulseMesh);
@@ -526,25 +602,66 @@ export function Network3DView({
       }
     });
 
-    // Bound Peer Arcs (bright yellow/pink)
-    const peerPulses: Array<{ mesh: THREE.Mesh; curve: THREE.QuadraticBezierCurve3; progress: number }> = [];
+    // Bound Peer Arcs (laterally + vertically lane-separated ribbons so curves never bundle or overlap)
+    const peerPulses: Array<{ mesh: THREE.Mesh; curve: THREE.Curve<THREE.Vector3>; progress: number }> = [];
+    const targetLaneCounter = new Map<string, number>();
+
     (filteredGraph.peerLinks ?? []).forEach((peer, idx) => {
       const start = containerPositions.get(peer.sourceId);
       const end = containerPositions.get(peer.targetId);
       if (!start || !end) return;
 
-      const mid = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
-      mid.y += peer.kind === 'env_ref' ? 2.1 : 1.15;
-      const curve = new THREE.QuadraticBezierCurve3(start.clone(), mid, end.clone());
-      const lineGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(28));
+      const cSrc = containerById.get(peer.sourceId);
+      const cDst = containerById.get(peer.targetId);
+      const sameStack = Boolean(cSrc?.stack && cSrc.stack === cDst?.stack);
+
+      // Assign deterministic distinct lateral + elevation slot per shared corridor/endpoint
+      const corridorKey = sameStack
+        ? `stack:${cSrc?.stack}`
+        : `target:${peer.targetId}`;
+      const laneIdx = targetLaneCounter.get(corridorKey) ?? 0;
+      targetLaneCounter.set(corridorKey, laneIdx + 1);
+
+      const chordXZ = new THREE.Vector3(end.x - start.x, 0, end.z - start.z);
+      if (chordXZ.lengthSq() < 0.001) chordXZ.set(1, 0, 0);
+      chordXZ.normalize();
+
+      // Lateral normal pointing outward from scene center so cross-stack ribbons fan cleanly outward
+      const perp = new THREE.Vector3(-chordXZ.z, 0, chordXZ.x);
+      const midXZ = new THREE.Vector3((start.x + end.x) * 0.5, 0, (start.z + end.z) * 0.5);
+      if (perp.dot(midXZ) < 0) perp.negate();
+
+      const lateralBow = sameStack
+        ? 0.55 + laneIdx * 0.75
+        : 1.35 + laneIdx * 1.45;
+      const archLift = sameStack
+        ? 1.55 + (laneIdx % 3) * 0.85
+        : (peer.kind === 'env_ref' ? 3.1 : 2.3) + (laneIdx % 4) * 1.15;
+
+      const cp1 = start
+        .clone()
+        .lerp(end, 0.28)
+        .addScaledVector(perp, lateralBow);
+      cp1.y += archLift;
+
+      const cp2 = start
+        .clone()
+        .lerp(end, 0.72)
+        .addScaledVector(perp, lateralBow);
+      cp2.y += archLift;
+
+      const curve = new THREE.CubicBezierCurve3(start.clone(), cp1, cp2, end.clone());
+      const lineGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(34));
       const peerHex = peer.kind === 'env_ref' ? '#ecbeea' : '#f9f378';
+      const baseOpacity = peer.active ? 0.94 : 0.36;
       const lineMat = new THREE.LineBasicMaterial({
         color: new THREE.Color(peerHex),
         transparent: true,
-        opacity: peer.active ? 0.94 : 0.35,
+        opacity: baseOpacity,
       });
       scene.add(new THREE.Line(lineGeo, lineMat));
       disposables.push(lineGeo, lineMat);
+      lineRefs.push({ idA: peer.sourceId, idB: peer.targetId, mat: lineMat, baseOpacity });
 
       if (peer.active) {
         const pMat = new THREE.MeshBasicMaterial({
@@ -684,6 +801,15 @@ export function Network3DView({
 
         node.sprite.visible = showLabelsRef.current || (Boolean(activeFocusId) && isFocus);
         (node.sprite.material as THREE.SpriteMaterial).opacity = isFocus ? 1 : 0.24;
+      }
+
+      for (const lr of lineRefs) {
+        if (!activeFocusId) {
+          lr.mat.opacity = lr.baseOpacity;
+        } else {
+          const isLineFocus = connectedSet.has(lr.idA) && connectedSet.has(lr.idB);
+          lr.mat.opacity = isLineFocus ? 0.96 : 0.06;
+        }
       }
 
       for (const pulse of pulses) {

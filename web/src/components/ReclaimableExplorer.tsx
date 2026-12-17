@@ -21,6 +21,7 @@ import type {
   StorageExplorerItem,
 } from '../../../shared/types';
 import { api, formatBytes, formatRelativeCreated } from '../api/client';
+import { useGlassDialog } from './GlassDialog';
 
 interface ReclaimableExplorerProps {
   open: boolean;
@@ -128,6 +129,7 @@ export function ReclaimableExplorer({
   onClose,
   onRefresh,
 }: ReclaimableExplorerProps) {
+  const dialog = useGlassDialog();
   const [folder, setFolder] = useState<FolderNodeId>('all');
   const [junkOnly, setJunkOnly] = useState(true);
   const [search, setSearch] = useState('');
@@ -177,11 +179,15 @@ export function ReclaimableExplorer({
     itemId?: string,
     label?: string
   ) => {
-    const ok = window.confirm(
-      itemId
+    const ok = await dialog.confirm({
+      title: itemId ? 'Remove Unused Resource' : 'Reclaim Storage Space',
+      message: itemId
         ? `Delete unused ${label ?? itemId}? Active/running resources are never touched.`
-        : `Reclaim all unused items for "${label ?? target}"? Running containers and mounted volumes will remain untouched.`
-    );
+        : `Reclaim all unused items for "${label ?? target}"? Running containers and mounted volumes will remain untouched.`,
+      confirmLabel: itemId ? 'Delete Item' : 'Reclaim All',
+      cancelLabel: 'Cancel',
+      tone: 'danger',
+    });
     if (!ok) return;
     setBusyId(itemId ?? target);
     setBannerMsg(null);

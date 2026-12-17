@@ -31,6 +31,7 @@ import { api, formatBytes, setApiHostId } from './api/client';
 import { CommandPalette } from './components/CommandPalette';
 import { ContainerInspector } from './components/ContainerInspector';
 import { DeviceMonitorView } from './components/DeviceMonitorView';
+import { GlassDialogProvider, useGlassDialog } from './components/GlassDialog';
 import { HostOverview } from './components/HostOverview';
 import { LiquidBackground } from './components/LiquidBackground';
 import { LoginGate } from './components/LoginGate';
@@ -47,6 +48,15 @@ import { loadUiPrefs, saveUiPrefs, type WrenchlerUiPrefs } from './utils/prefs';
 type ActiveTab = 'logs' | 'network' | 'device' | 'notifications' | 'settings';
 
 export function App() {
+  return (
+    <GlassDialogProvider>
+      <AppShell />
+    </GlassDialogProvider>
+  );
+}
+
+function AppShell() {
+  const dialog = useGlassDialog();
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     const saved = localStorage.getItem('wrenchler-theme');
     return saved === 'dark' ? 'dark' : 'light';
@@ -326,21 +336,33 @@ export function App() {
 
   const handleUpdateContainer = async (id: string) => {
     if (session && !session.enableActions) {
-      window.alert('Container actions are disabled in Security settings.');
+      await dialog.alert({
+        title: 'Actions Disabled',
+        message: 'Container actions are disabled in Security settings.',
+        tone: 'danger',
+      });
       return;
     }
     const c = containers.find((item) => item.id === id);
     if (!c) return;
-    const ok = window.confirm(
-      `Pull latest "${c.image}" and recreate "${c.name}" in place? Automatic rollback triggers if startup fails.`
-    );
+    const ok = await dialog.confirm({
+      title: 'Update & Recreate Container',
+      message: `Pull latest "${c.image}" and recreate "${c.name}" in place? Automatic rollback triggers if startup fails.`,
+      confirmLabel: 'Pull & Recreate',
+      cancelLabel: 'Cancel',
+      tone: 'warning',
+    });
     if (!ok) return;
     setUpdatingId(id);
     try {
       await api.updateContainer(id);
       await Promise.all([refreshContainers(), refreshNetworkMap(), refreshDiskUsage(), refreshUpdates(true)]);
     } catch (err) {
-      window.alert((err as Error).message);
+      await dialog.alert({
+        title: 'Update Failed',
+        message: (err as Error).message,
+        tone: 'danger',
+      });
     } finally {
       setUpdatingId(null);
     }
