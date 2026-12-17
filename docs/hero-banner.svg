@@ -1,0 +1,208 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="100%" height="auto" role="img" aria-label="Wrenchler — Local-First Docker Observability Banner">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b0d1b" />
+      <stop offset="50%" stop-color="#131229" />
+      <stop offset="100%" stop-color="#0e1624" />
+    </linearGradient>
+
+    <linearGradient id="titleShimmer" x1="0%" y1="0%" x2="200%" y2="0%">
+      <stop offset="0%" stop-color="#9de7e2" />
+      <stop offset="25%" stop-color="#ecbeea" />
+      <stop offset="50%" stop-color="#f9f378" />
+      <stop offset="75%" stop-color="#c3ee79" />
+      <stop offset="100%" stop-color="#9de7e2" />
+      <animate attributeName="x1" values="-100%;0%;100%" dur="7s" repeatCount="indefinite" />
+      <animate attributeName="x2" values="100%;200%;300%" dur="7s" repeatCount="indefinite" />
+    </linearGradient>
+
+    <linearGradient id="wrenchGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9de7e2" />
+      <stop offset="55%" stop-color="#d7a9ec" />
+      <stop offset="100%" stop-color="#f9f378" />
+    </linearGradient>
+
+    <linearGradient id="glassStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="rgba(157,231,226,0.65)" />
+      <stop offset="50%" stop-color="rgba(236,190,234,0.45)" />
+      <stop offset="100%" stop-color="rgba(249,243,120,0.55)" />
+    </linearGradient>
+
+    <radialGradient id="orbRose" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ecbeea" stop-opacity="0.48" />
+      <stop offset="100%" stop-color="#ecbeea" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="orbMint" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#9de7e2" stop-opacity="0.46" />
+      <stop offset="100%" stop-color="#9de7e2" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="orbLime" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#c3ee79" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#c3ee79" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="orbLemon" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f9f378" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#f9f378" stop-opacity="0" />
+    </radialGradient>
+
+    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="rgba(255,255,255,0.08)" />
+    </pattern>
+
+    <clipPath id="cardClip">
+      <rect x="8" y="8" width="1184" height="324" rx="28" />
+    </clipPath>
+
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Outer Card Base -->
+  <rect x="8" y="8" width="1184" height="324" rx="28" fill="url(#bgGrad)" stroke="url(#glassStroke)" stroke-width="1.5" />
+
+  <g clip-path="url(#cardClip)">
+    <rect x="8" y="8" width="1184" height="324" fill="url(#dotGrid)" />
+
+    <!-- Floating Liquid Glass Orbs -->
+    <circle cx="190" cy="80" r="190" fill="url(#orbRose)">
+      <animateTransform attributeName="transform" type="translate" values="0,0; 36,18; -15,24; 0,0" dur="11s" repeatCount="indefinite" />
+    </circle>
+    <circle cx="1010" cy="245" r="210" fill="url(#orbMint)">
+      <animateTransform attributeName="transform" type="translate" values="0,0; -42,-20; 20,-10; 0,0" dur="13s" repeatCount="indefinite" />
+    </circle>
+    <circle cx="620" cy="295" r="160" fill="url(#orbLime)">
+      <animateTransform attributeName="transform" type="translate" values="0,0; 28,-22; -24,-8; 0,0" dur="10s" repeatCount="indefinite" />
+    </circle>
+    <circle cx="560" cy="40" r="145" fill="url(#orbLemon)">
+      <animateTransform attributeName="transform" type="translate" values="0,0; -24,18; 22,8; 0,0" dur="9s" repeatCount="indefinite" />
+    </circle>
+
+    <!-- Subtle Specular Top Edge -->
+    <line x1="60" y1="10" x2="1140" y2="10" stroke="rgba(255,255,255,0.22)" stroke-width="1" />
+
+    <!-- Right-side Mini Constellation Animation -->
+    <g transform="translate(838, 38)">
+      <rect x="0" y="0" width="320" height="264" rx="22" fill="rgba(255,255,255,0.045)" stroke="rgba(255,255,255,0.14)" stroke-width="1.2" />
+      <text x="18" y="28" class="mono" font-size="11" fill="#9de7e2" font-weight="700">LIVE TOPOLOGY &amp; TELEMETRY</text>
+      <circle cx="298" cy="24" r="4.5" fill="#c3ee79">
+        <animate attributeName="opacity" values="1;0.3;1" dur="1.6s" repeatCount="indefinite" />
+      </circle>
+
+      <!-- Network Bus & Packets -->
+      <rect x="18" y="44" width="284" height="24" rx="8" fill="rgba(157,231,226,0.12)" stroke="rgba(157,231,226,0.48)" stroke-width="1" />
+      <text x="30" y="60" class="mono" font-size="10.5" fill="#d9faf7">bridge · 172.19.0.0/16 · 19 nodes</text>
+
+      <!-- Orthogonal Rails -->
+      <path id="railA" d="M 85 68 L 85 95 L 64 95 L 64 112" fill="none" stroke="rgba(157,231,226,0.5)" stroke-width="1.5" />
+      <path id="railB" d="M 160 68 L 160 112" fill="none" stroke="rgba(215,169,236,0.5)" stroke-width="1.5" />
+      <path id="railC" d="M 239 68 L 239 95 L 256 95 L 256 112" fill="none" stroke="rgba(195,238,121,0.5)" stroke-width="1.5" />
+
+      <!-- Peer Arc -->
+      <path id="peerArc" d="M 64 138 Q 160 176 256 138" fill="none" stroke="#f9f378" stroke-width="1.5" stroke-dasharray="4 4">
+        <animate attributeName="stroke-dashoffset" values="16;0" dur="1.4s" repeatCount="indefinite" />
+      </path>
+
+      <!-- Moving Packet along Peer Arc -->
+      <circle r="3.5" fill="#f9f378">
+        <animateMotion dur="2.6s" repeatCount="indefinite" path="M 64 138 Q 160 176 256 138" />
+      </circle>
+      <circle r="3" fill="#9de7e2">
+        <animateMotion dur="2.1s" repeatCount="indefinite" path="M 85 68 L 85 95 L 64 95 L 64 112" />
+      </circle>
+
+      <!-- Service Nodes -->
+      <rect x="22" y="112" width="84" height="28" rx="9" fill="rgba(236,190,234,0.14)" stroke="rgba(236,190,234,0.55)" />
+      <text x="64" y="130" text-anchor="middle" class="mono" font-size="10.5" fill="#f7e8f7">proxy</text>
+
+      <rect x="118" y="112" width="84" height="28" rx="9" fill="rgba(215,169,236,0.14)" stroke="rgba(215,169,236,0.55)" />
+      <text x="160" y="130" text-anchor="middle" class="mono" font-size="10.5" fill="#efe2fa">api-app</text>
+
+      <rect x="214" y="112" width="84" height="28" rx="9" fill="rgba(195,238,121,0.14)" stroke="rgba(195,238,121,0.55)" />
+      <text x="256" y="130" text-anchor="middle" class="mono" font-size="10.5" fill="#e7f9c8">mysql</text>
+
+      <!-- Mini Live Metric Bars -->
+      <rect x="18" y="176" width="284" height="70" rx="12" fill="rgba(9,11,22,0.55)" stroke="rgba(255,255,255,0.1)" />
+      <text x="32" y="196" class="mono" font-size="10.5" fill="#9de7e2">SQL &gt; SELECT level, COUNT(*) FROM logs</text>
+      <text x="32" y="216" class="mono" font-size="10.5" fill="#c3ee79">info 917  | warn 107 | error 231</text>
+
+      <!-- Animated equalizer bars -->
+      <g transform="translate(32, 224)">
+        <rect x="0" y="6" width="12" height="10" rx="2" fill="#9de7e2">
+          <animate attributeName="height" values="6;14;8;13;6" dur="1.8s" repeatCount="indefinite" />
+          <animate attributeName="y" values="10;2;8;3;10" dur="1.8s" repeatCount="indefinite" />
+        </rect>
+        <rect x="18" y="4" width="12" height="12" rx="2" fill="#ecbeea">
+          <animate attributeName="height" values="12;5;14;7;12" dur="1.5s" repeatCount="indefinite" />
+          <animate attributeName="y" values="4;11;2;9;4" dur="1.5s" repeatCount="indefinite" />
+        </rect>
+        <rect x="36" y="7" width="12" height="9" rx="2" fill="#f9f378">
+          <animate attributeName="height" values="9;15;6;12;9" dur="2.1s" repeatCount="indefinite" />
+          <animate attributeName="y" values="7;1;10;4;7" dur="2.1s" repeatCount="indefinite" />
+        </rect>
+        <rect x="54" y="3" width="12" height="13" rx="2" fill="#c3ee79">
+          <animate attributeName="height" values="13;7;15;6;13" dur="1.6s" repeatCount="indefinite" />
+          <animate attributeName="y" values="3;9;1;10;3" dur="1.6s" repeatCount="indefinite" />
+        </rect>
+        <text x="80" y="13" class="mono" font-size="10.5" fill="rgba(255,255,255,0.68)">68.2°C hwmon · 0B Cloud</text>
+      </g>
+    </g>
+
+    <!-- Left Glass Wrench Emblem -->
+    <g transform="translate(52, 74)">
+      <rect x="0" y="0" width="108" height="108" rx="28" fill="rgba(255,255,255,0.07)" stroke="url(#glassStroke)" stroke-width="1.6" />
+      <circle cx="54" cy="54" r="42" fill="none" stroke="rgba(157,231,226,0.28)" stroke-width="1.5" stroke-dasharray="10 8">
+        <animateTransform attributeName="transform" type="rotate" from="0 54 54" to="360 54 54" dur="18s" repeatCount="indefinite" />
+      </circle>
+      <!-- Vector Wrench Mark -->
+      <g transform="translate(54,54)">
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="-6;4;-6" dur="5s" repeatCount="indefinite" />
+          <path d="M 15 -22 A 16 16 0 1 0 22 -15 L 13 -11 L 9 -19 Z" fill="url(#wrenchGrad)" />
+          <rect x="-24" y="4" width="38" height="10" rx="5" transform="rotate(-45)" fill="url(#wrenchGrad)" />
+          <circle cx="-16" cy="16" r="3" fill="#0d0f1d" />
+        </g>
+      </g>
+    </g>
+
+    <!-- Status Pill -->
+    <g transform="translate(184, 72)">
+      <rect x="0" y="0" width="234" height="28" rx="14" fill="rgba(157,231,226,0.12)" stroke="rgba(157,231,226,0.45)" stroke-width="1" />
+      <circle cx="16" cy="14" r="4.5" fill="#9de7e2">
+        <animate attributeName="r" values="4;5.5;4" dur="2s" repeatCount="indefinite" />
+      </circle>
+      <text x="29" y="18" class="mono" font-size="11.5" font-weight="700" fill="#d9faf7">BETA v1.0.0-beta.1 · LOCAL-ONLY</text>
+    </g>
+
+    <!-- Hero Title & Tagline -->
+    <text x="184" y="160" class="sans" font-size="60" font-weight="800" letter-spacing="-1.5" fill="url(#titleShimmer)">
+      Wrenchler
+    </text>
+
+    <text x="186" y="198" class="sans" font-size="17.5" font-weight="500" fill="rgba(241,245,255,0.88)">
+      Liquid Glass Docker Logs, 2D/3D Network Topology,
+    </text>
+    <text x="186" y="224" class="sans" font-size="17.5" font-weight="500" fill="rgba(241,245,255,0.88)">
+      SQL Analytics, PTY Terminal &amp; Hardware Thermals — Zero Cloud.
+    </text>
+
+    <!-- Bottom Pill Row -->
+    <g transform="translate(52, 260)">
+      <rect x="0" y="0" width="142" height="32" rx="16" fill="rgba(236,190,234,0.14)" stroke="rgba(236,190,234,0.42)" />
+      <text x="71" y="20" text-anchor="middle" class="mono" font-size="11.5" fill="#f7def6">Docker-Only Overview</text>
+
+      <rect x="154" y="0" width="142" height="32" rx="16" fill="rgba(157,231,226,0.14)" stroke="rgba(157,231,226,0.42)" />
+      <text x="225" y="20" text-anchor="middle" class="mono" font-size="11.5" fill="#d2f8f5">2D + 3D Net Map</text>
+
+      <rect x="308" y="0" width="136" height="32" rx="16" fill="rgba(249,243,120,0.14)" stroke="rgba(249,243,120,0.42)" />
+      <text x="376" y="20" text-anchor="middle" class="mono" font-size="11.5" fill="#fbf7c4">SQL Log Engine</text>
+
+      <rect x="456" y="0" width="146" height="32" rx="16" fill="rgba(195,238,121,0.14)" stroke="rgba(195,238,121,0.42)" />
+      <text x="529" y="20" text-anchor="middle" class="mono" font-size="11.5" fill="#e4f9be">Disk &amp; hwmon Probes</text>
+
+      <rect x="614" y="0" width="138" height="32" rx="16" fill="rgba(215,169,236,0.14)" stroke="rgba(215,169,236,0.42)" />
+      <text x="683" y="20" text-anchor="middle" class="mono" font-size="11.5" fill="#ecd9f9">PTY + Alerts + Auto</text>
+    </g>
+  </g>
+</svg>
