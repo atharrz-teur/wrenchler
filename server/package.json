@@ -1,0 +1,27 @@
+{
+  "name": "wrenchler-server",
+  "version": "1.0.0-beta.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server/src/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx --test test/core.test.ts"
+  },
+  "dependencies": {
+    "dockerode": "^4.0.9",
+    "express": "^5.1.0",
+    "systeminformation": "^5.27.14",
+    "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "@types/dockerode": "^3.3.42",
+    "@types/express": "^5.0.3",
+    "@types/node": "^22.15.18",
+    "@types/ws": "^8.18.1",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3"
+  }
+}

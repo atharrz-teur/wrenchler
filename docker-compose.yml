@@ -1,0 +1,26 @@
+services:
+  wrenchler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: wrenchler:latest
+    container_name: wrenchler
+    restart: unless-stopped
+    networks:
+      - internal_docker_network
+    environment:
+      - NODE_ENV=production
+      - PORT=8080
+      - WRENCHLER_DATA_DIR=/app/data
+      - TZ=Asia/Jakarta
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /sys:/host/sys:ro
+      - /etc/hostname:/host/etc/hostname:ro
+      - /etc/os-release:/host/etc/os-release:ro
+      - /etc/localtime:/etc/localtime:ro
+      - ./data:/app/data
+
+networks:
+  internal_docker_network:
+    external: true
