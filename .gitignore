@@ -2,13 +2,13 @@ node_modules/
 **/node_modules/
 dist/
 **/dist/
+target/
+**/target/
 data/
 **/data/
-docker-package/
 .env
 .env.*
 !.env.example
 *.log
-npm-debug.log*
 .DS_Store
 Thumbs.db

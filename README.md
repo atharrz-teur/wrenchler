@@ -19,7 +19,7 @@
   <a href="https://github.com/atharrz-teur/wrenchler/releases/tag/v1.0.0-beta.1"><img src="https://img.shields.io/badge/release-v1.0.0--beta.1-9de7e2?style=for-the-badge&labelColor=131229" alt="Release Beta" /></a>
   <img src="https://img.shields.io/badge/cloud-zero%20%2F%20local--only-c3ee79?style=for-the-badge&labelColor=131229" alt="100% Local Only" />
   <img src="https://img.shields.io/badge/docker-ready-ecbeea?style=for-the-badge&labelColor=131229" alt="Docker Ready" />
-  <img src="https://img.shields.io/badge/node-22%2B-f9f378?style=for-the-badge&labelColor=131229" alt="Node 22+" />
+  <img src="https://img.shields.io/badge/backend-Rust%20%2B%20Axum-f9f378?style=for-the-badge&labelColor=131229" alt="Rust + Axum" />
   <img src="https://img.shields.io/badge/ui-React%2019%20%2B%20Three.js-d7a9ec?style=for-the-badge&labelColor=131229" alt="React 19 + Three.js" />
 </p>
 
@@ -50,7 +50,7 @@
 | **🧹 Reclaimable Space Explorer** | Explorer-style inspector over `docker system df` (`Images`, `Build Cache`, `Containers` RW layers, `Volumes`). Excludes `InUse` and `Shared` build cache layers from junk totals to match Docker Engine reality, with safe single-item or category pruning. |
 | **🌐 2D & 3D Network Topology Map** | Defaults to an **orthogonal 2D network bus diagram** (`Network Bus` + Compose stack clusters + `depends_on` / env-ref links + active network filters) with an instant toggle to a **3D Three.js WebGL constellation**. |
 | **🪵 Live Logs, Time Ranges & Merge** | Real-time WebSocket demuxed streaming (`STDOUT`/`STDERR`), split-screen (up to 4 panes), **Merge Host** & **Merge Stack**, historical time ranges (`Live`, `15m`, `1h`, `6h`, `24h`, custom), regex/level filtering (`trace`–`fatal`), JSON formatting, line folding (`×N`), permanent line links, and `.log` downloads. |
-| **🧮 SQL Log Analytics (`S`)** | Zero-WASM pure-TypeScript SQL engine inside your browser drawer (`SELECT ... FROM logs WHERE ... GROUP BY ... ORDER BY ... LIMIT`), supporting `COUNT(*)`, `COUNT(DISTINCT ...)`, `MIN`, `MAX`, `LIKE`/`ILIKE`, `IN`, and `json.<field>` queries with CSV export. |
+| **🧮 SQL Log Analytics (`S`)** | Native Rust in-memory SQL engine inside your browser drawer (`SELECT ... FROM logs WHERE ... GROUP BY ... ORDER BY ... LIMIT`), supporting `COUNT(*)`, `COUNT(DISTINCT ...)`, `MIN`, `MAX`, `LIKE`/`ILIKE`, `IN`, and `json.<field>` queries with CSV export. |
 | **💻 Interactive PTY Terminal** | Direct browser terminal over `/ws/terminal` with **Interactive Shell** (`/bin/sh` or `/bin/bash`) and **Attach PID 1** streaming modes. |
 | **🌡️ Device & Thermals Monitor** | Dedicated host telemetry tab displaying **Global CPU / RAM (GB) / Disk**, per-core CPU bars, Linux `hwmon` & `thermal_zone` radial sensors, fan RPM gauges, GPU adapters, and NIC RX/TX throughput. |
 | **🔔 Alerts & Webhooks** | **11 built-in local rules** (OOM kill, unhealthy, non-zero exit, restart, updated, CPU/RAM/disk/volume thresholds, `error`/`fatal` logs) + custom rule builder and **Discord**, **Slack**, **ntfy**, or **Generic JSON** webhooks. |
@@ -232,45 +232,51 @@ LIMIT 30;
 
 ## 🛠️ Local Development
 
-Requires **Node.js 22+**:
+Requires **Rust (1.80+)** and **Node.js 22+** (to build/serve the Vite frontend):
 
 ```bash
 git clone https://github.com/atharrz-teur/wrenchler.git
 cd wrenchler
 
-# Install root, server, and web dependencies
-npm install
-npm install --prefix server
+# Build or run the React frontend
 npm install --prefix web
+npm run build --prefix web
 
-# Run backend API (ts watch) + Vite frontend concurrently
-npm run dev
+# Run Rust tests and start the native API + SPA server
+cargo test
+cargo run --release
 ```
 
-Run tests, TypeScript checks, and production bundle:
+For hot-reloading UI development, run `npm run dev --prefix web` (`http://localhost:5173`, proxied to Rust backend on `:8080`) alongside `cargo run`.
+
+Run checks and production builds:
 
 ```bash
-npm test       # Unit tests for log demuxer, SQL engine, config store, disk junk & metrics
-npm run typecheck
-npm run build
+cargo test --locked              # Unit tests (log parser, SQL engine, topology, disk junk, config/scrypt, serde)
+cargo build --release --locked   # Stripped single native binary (target/release/wrenchler)
+npm run typecheck --prefix web   # Frontend TypeScript check
 ```
 
 ### Tech Stack & Layout
 
 ```text
 wrenchler/
-├── shared/types.ts          # Shared TypeScript API, telemetry, topology & config contracts
-├── server/src/
-│   ├── index.ts             # Express 5 API + HMAC auth + dual noServer WebSockets (/ws/logs, /ws/terminal)
-│   ├── dockerService.ts     # Dockerode stats, log demux, PTY exec/attach, disk junk report & pruning
-│   ├── deviceMonitor.ts     # Host CPU, RAM, disk, NIC & Linux hwmon / thermal_zone probes
-│   ├── networkMapper.ts     # Bridge, Compose stack clustering & depends_on/env-ref peer inference
-│   ├── sqlEngine.ts         # Zero-dependency in-memory SQL engine for container logs
-│   ├── alertEngine.ts       # Docker event, resource metric, log rule & webhook dispatcher
-│   ├── imageUpdater.ts      # Public OCI registry digest checker & container recreate w/ rollback
-│   ├── scheduler.ts         # Auto-prune & auto-update scheduler
-│   ├── hostManager.ts       # Local + remote Docker TCP & Wrenchler Agent federation
-│   └── configStore.ts       # JSON persistence, scrypt passwords & HMAC session tokens
+├── Cargo.toml / Cargo.lock  # Native Rust backend crate (Axum 0.8, Tokio, Bollard, Reqwest, Sysinfo)
+├── Dockerfile               # 3-stage build: React frontend + native Rust binary -> Debian Slim runtime
+├── src/
+│   ├── main.rs              # Axum HTTP + cookie HMAC auth + /ws/logs & /ws/terminal WebSockets + SPA fallback
+│   ├── types.rs             # Strongly typed camelCase JSON API & telemetry contracts
+│   ├── docker_service.rs    # Async Bollard Docker Engine client, PTY shell/attach, stats, range logs & prune
+│   ├── disk_report.rs       # Reclaimable disk report excluding InUse/Shared build cache layers from junk
+│   ├── network_mapper.rs    # Bridge topology, Compose stack clusters & depends_on/env-ref peer inference
+│   ├── sql_engine.rs        # Native in-memory SQL query engine over container logs
+│   ├── device_monitor.rs    # Sysinfo host CPU/RAM/disk/NIC + Linux /host/sys hwmon & thermal_zone probes
+│   ├── image_updater.rs     # Public OCI v2 registry manifest check & safe container recreate with rollback
+│   ├── alert_engine.rs      # Docker event listener, 15s metric evaluator, log rules & webhooks
+│   ├── scheduler.rs         # Daily/weekly Auto-Prune (never deletes named volumes) & Auto-Update loops
+│   ├── host_manager.rs      # Multi-host local, Docker TCP & Wrenchler Agent proxying
+│   └── config_store.rs      # JSON persistence, scrypt password hashing (Rust & migrated hashes) & HMAC cookies
+├── shared/types.ts          # Frontend/API TypeScript definitions
 └── web/src/                 # React 19, Vite 6, Three.js 3D topology, Framer Motion, Liquid Glass CSS
 ```
 

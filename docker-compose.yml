@@ -9,7 +9,6 @@ services:
     networks:
       - internal_docker_network
     environment:
-      - NODE_ENV=production
       - PORT=8080
       - WRENCHLER_DATA_DIR=/app/data
       - TZ=Asia/Jakarta
